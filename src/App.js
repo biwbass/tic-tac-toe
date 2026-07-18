@@ -8,7 +8,7 @@ function Square({value, onSquareClick}) {
   return <button className="square" onClick={onSquareClick}>{value}</button>
 }
 
-export default function Board() {
+function Board() {
   const [xIsNext, setXIsNext] = useState(true);
   const [squares, setSquares] = useState(Array(9).fill(null));
   const [prevStates, setPrevStates] = useState([]);
@@ -30,13 +30,11 @@ export default function Board() {
   }
 
   function handleBack() {
-    console.log("before: " + prevStates)
 
     if(Array.isArray(prevStates) && prevStates.length === 0){
       return
     }
     let oldSquares = prevStates.pop()
-    console.log("after: " + oldSquares)
     setSquares(oldSquares);
     setXIsNext(!xIsNext);
   }
@@ -73,6 +71,8 @@ export default function Board() {
   );
 }
 
+
+
 function calculateWinner(squares) {
   const lines = [
     [0, 1, 2],
@@ -91,4 +91,21 @@ function calculateWinner(squares) {
     }
   }
   return null
+}
+
+export default function Game() {
+  const [xIsNext, setXIsNext] = useState(true);
+  const [history, setHistory] = useState([Array(9).fill(null)]);
+  const currentSquares = history[history.length - 1];
+  
+  return (
+    <div className="game">
+      <div className="game-board">
+        <Board />
+      </div>
+      <div className="game-info">
+        <ol>{/*TODO*/}</ol>
+      </div>
+    </div>
+  );
 }
