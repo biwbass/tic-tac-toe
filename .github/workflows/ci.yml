@@ -67,26 +67,25 @@ jobs:
           printf '%s' "$REGISTRY_PASSWORD" \
             | docker login "$REGISTRY" --username "$REGISTRY_USERNAME" --password-stdin
 
-      # A docker-container builder, because the default docker driver cannot
-      # push a multi-platform manifest list. nginx:alpine ships arm64 and amd64
-      # natively, so no emulation is needed on the arm64 runners.
-      - name: Build and push (arm64, amd64)
+      # arm64 only. The cluster is all ARM64 (one control plane, two Pi 5
+      # workers), so an amd64 image would never run here — and building it on
+      # the arm64 runners means emulation, which turns the npm build into a
+      # multi-hour affair. Revisit only if an amd64 node ever joins.
+      - name: Build and push (arm64)
         env:
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.sha }}
         run: |
-          docker buildx create --name tic-tac-toe --driver docker-container --use
-          docker buildx build \
-            --platform linux/arm64,linux/amd64 \
+          docker build \
+            --platform linux/arm64 \
             --tag "$IMAGE" \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
-            --push \
             .
+          docker push "$IMAGE"
 
       - name: Clean up
         if: always()
         run: |
-          docker buildx rm tic-tac-toe || true
           docker logout "$REGISTRY" || true
 
       # No :latest and no branch tag on purpose: the cluster policy rejects
