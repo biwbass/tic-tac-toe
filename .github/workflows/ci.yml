@@ -209,12 +209,12 @@ jobs:
             // this can't be enabled the PR still exists for a manual merge.
             try {
               await github.graphql(
-                `mutation($prId: ID!, $method: PullRequestMergeMethod!) {
-                   enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: $method }) {
+                `mutation($prId: ID!, $mergeMethod: PullRequestMergeMethod!) {
+                   enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: $mergeMethod }) {
                      pullRequest { autoMergeRequest { enabledAt } }
                    }
                  }`,
-                { prId: pr.node_id, method: "SQUASH" },
+                { prId: pr.node_id, mergeMethod: "SQUASH" },
               );
               core.notice(`Auto-merge (squash) enabled on #${pr.number}`);
             } catch (e) {
