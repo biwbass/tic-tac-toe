@@ -189,8 +189,8 @@ jobs:
             const head = process.env.BRANCH;
             const image = `${process.env.REGISTRY}/${process.env.IMAGE_NAME}:${process.env.IMAGE_TAG}`;
             const open = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}` });
-            let url = open.data[0]?.html_url;
-            if (!url) {
+            let pr = open.data[0];
+            if (!pr) {
               const created = await github.rest.pulls.create({
                 owner, repo, base: "main", head,
                 title: `Deploy tic-tac-toe ${process.env.IMAGE_TAG}`,
@@ -202,6 +202,22 @@ jobs:
                   "Opened by that repo's ci workflow.",
                 ].join("\n"),
               });
-              url = created.data.html_url;
+              pr = created.data;
             }
-            core.notice(url);
+            // Merge automatically once the required LLM review passes, so a
+            // green bump deploys without anyone pressing merge. Non-fatal: if
+            // this can't be enabled the PR still exists for a manual merge.
+            try {
+              await github.graphql(
+                `mutation($prId: ID!, $method: PullRequestMergeMethod!) {
+                   enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: $method }) {
+                     pullRequest { autoMergeRequest { enabledAt } }
+                   }
+                 }`,
+                { prId: pr.node_id, method: "SQUASH" },
+              );
+              core.notice(`Auto-merge (squash) enabled on #${pr.number}`);
+            } catch (e) {
+              core.warning(`Could not enable auto-merge on #${pr.number}: ${e.message}`);
+            }
+            core.notice(pr.html_url);
