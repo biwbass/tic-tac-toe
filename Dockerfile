@@ -1,7 +1,11 @@
 # Static SPA served by nginx (unprivileged variant) — runs as a non-root user
 # on port 8080, which is what the cluster's security policy requires. The
 # Service in the deploy repo maps port 80 -> 8080.
-FROM node:20-alpine AS build
+#
+# The build stage runs on the build machine's own architecture: its output is
+# static files. No RUN in the final stage, so a multi-arch build needs no
+# emulation.
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
